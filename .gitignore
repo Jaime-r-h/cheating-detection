@@ -1,0 +1,6 @@
+data/train/*
+data/val/*
+models/*
+!**/.gitkeep
+__pycache__/
+.venv/
