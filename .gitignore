@@ -4,3 +4,4 @@ models/*
 !**/.gitkeep
 __pycache__/
 .venv/
+videos/

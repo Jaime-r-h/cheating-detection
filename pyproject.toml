@@ -1,0 +1,17 @@
+[tool.pylint.typecheck]
+generated-members = ["cv2.*"]
+
+[project]
+name = "cheating-detection"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "opencv-python>=5.1.0.95",
+    "pillow>=13.0.0",
+    "torch>=2.16.0",
+    "torchvision>=0.29.2",
+]
+
+[[tool.mypy.overrides]]
+module = ["torchvision.*"]
+ignore_missing_imports = true
