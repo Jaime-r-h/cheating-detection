@@ -15,8 +15,8 @@ from src.preprocessing import sample_frames
 
 Interval = tuple[float, float]
 
-STEP = 1.0  # seconds between frames, as in preprocessing
-MIN_DURATION = 2.0  # shorter detections are discarded
+STEP = 1.0
+MIN_DURATION = 2.0
 
 
 def predict_batch(
