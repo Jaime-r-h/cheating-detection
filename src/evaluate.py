@@ -6,7 +6,7 @@ from pathlib import Path
 import torch
 
 from src.model import load_model
-from src.predict import predict_frames, to_intervals
+from src.predict import add_ablation_arguments, predict_frames, to_intervals
 from src.preprocessing import load_labels
 
 Interval = tuple[float, float]
@@ -59,26 +59,35 @@ def count_split(
     predictions: dict[str, list[tuple[float, float]]],
     labels: dict[str, list[Interval]],
     threshold: float,
+    min_duration: float,
+    window: int,
 ) -> Counts:
     """Add up TP, FP and FN over all the videos."""
     tp, fp, fn = 0, 0, 0
     for name, annotated in labels.items():
-        counts = count_matches(to_intervals(predictions[name], threshold), annotated)
+        predicted = to_intervals(predictions[name], threshold, min_duration, window)
+        counts = count_matches(predicted, annotated)
         tp, fp, fn = tp + counts[0], fp + counts[1], fn + counts[2]
     return tp, fp, fn
 
 
-def evaluate(split_dir: Path, weights: Path, thresholds: list[float]) -> None:
+def evaluate(args: argparse.Namespace) -> None:
     """Print TP, FP, FN and F1 over the split for each threshold."""
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    model = load_model(weights, device)
-    labels = load_labels(split_dir / "labels.json")
+    model = load_model(args.weights, device)
+    labels = load_labels(args.split / "labels.json")
+    height, width = args.image_size
+    # The model runs only once per video, whatever the number of thresholds.
     predictions = {
-        name: predict_frames(model, split_dir / "videos" / name, device)
+        name: predict_frames(
+            model, args.split / "videos" / name, device, (height, width)
+        )
         for name in labels
     }
-    for threshold in thresholds:
-        tp, fp, fn = count_split(predictions, labels, threshold)
+    for threshold in args.thresholds:
+        tp, fp, fn = count_split(
+            predictions, labels, threshold, args.min_duration, args.smooth_window
+        )
         score = f1_score(tp, fp, fn)
         print(f"Threshold {threshold}: TP={tp} FP={fp} FN={fn} F1={score:.3f}")
 
@@ -89,8 +98,8 @@ def main() -> None:
     parser.add_argument("--split", type=Path, default=Path("data/val"))
     parser.add_argument("--weights", type=Path, default=Path("models/best.pt"))
     parser.add_argument("--thresholds", type=float, nargs="+", default=[0.5])
-    args = parser.parse_args()
-    evaluate(args.split, args.weights, args.thresholds)
+    add_ablation_arguments(parser)
+    evaluate(parser.parse_args())
 
 
 if __name__ == "__main__":
