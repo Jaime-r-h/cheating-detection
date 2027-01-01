@@ -1,7 +1,9 @@
 data/train/*
 data/val/*
+data/test/*
 models/*
 !**/.gitkeep
 __pycache__/
 .venv/
 videos/
+outputs/
